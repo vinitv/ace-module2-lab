@@ -18,6 +18,28 @@ export function b2bOrder () {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
       try {
+        if (typeof orderLinesData !== 'string') {
+          throw new Error('Invalid input type')
+        }
+
+        // 1. Strict character whitelist validation
+        const allowedRegex = /^[a-zA-Z0-9\s+\-*%<=>!&|;{}()]*$/
+        if (!allowedRegex.test(orderLinesData)) {
+          throw new Error('Blocked: Malicious characters detected')
+        }
+
+        // 2. Strict keyword blacklist validation
+        const forbiddenKeywords = [
+          'constructor', 'prototype', '__proto__', 'process', 'require',
+          'global', 'Function', 'eval', 'exec', 'spawn', 'child_process',
+          'mainmodule', 'module', 'fs', 'reflect', 'proxy', 'object',
+          'string', 'this'
+        ]
+        const lowerData = orderLinesData.toLowerCase()
+        if (forbiddenKeywords.some(keyword => lowerData.includes(keyword))) {
+          throw new Error('Blocked: Malicious keywords detected')
+        }
+
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
         vm.runInContext('safeEval(orderLinesData)', sandbox, { timeout: 2000 })
